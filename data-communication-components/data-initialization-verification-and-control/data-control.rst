@@ -280,7 +280,7 @@ The following statements illustrate the use of the ``EMPTY`` operator.
     
     #.  Then, perform the ``Empty`` command on this subset.
     
-    Example taken from `Vessel Scheduling <https://how-to.aimms.com/Articles/590/590-vessel-scheduling.html>`_:
+    Example taken from `Vessel Scheduling <https://how-to.aimms.com/articles/590/590-vessel-scheduling.html>`_:
     
     .. code-block:: aimms 
 

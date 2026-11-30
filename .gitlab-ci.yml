@@ -1,12 +1,22 @@
+# Full git history: the pages show their last update, and the home page can list the
+# newest pages by the date they were added. A shallow clone gets both wrong.
+variables:
+  GIT_DEPTH: "0"
+
 stages:
   - doc_test
   - doc_build
   - doc_deploy
 
+# Sphinx and its extensions come from pyproject.toml / uv.lock (uv sync), not from the image,
+# so CI and a local build use exactly the same versions.
 .run_on_dockerhost: &run_on_dockerhost
   tags:
     - docker20
   image: "${DOCKER_ACCESS_URL}/other/dockerdev/documentation:latest"
+  before_script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - uv sync --quiet
 
 # Two linkcheck runs, the same pair every AIMMS docs repo has: the gating one
 # checks only links internal to this project, the informational one also checks
@@ -18,20 +28,30 @@ linkcheck:
   variables:
     SPHINX_IGNORE_EXTERNAL_LINKS: "true"
   script:
-    - sphinx-build -W --keep-going -b linkcheck . _build/linkcheck
+    - uv run sphinx-build -W --keep-going -b linkcheck . _build/linkcheck
+
+# AGENTS.md and CLAUDE.md are generated from sphinx-aimms-theme (the version in uv.lock).
+# Yellow when they are out of date: run `uv run python -m sphinx_aimms_theme.guidelines`
+# and commit the result. Does not block the pipeline.
+ai_guidelines:
+  <<: *run_on_dockerhost
+  stage: doc_test
+  script:
+    - uv run python -m sphinx_aimms_theme.guidelines --check
+  allow_failure: true
 
 linkcheck_external:
   <<: *run_on_dockerhost
   stage: doc_test
   script:
-    - sphinx-build -W --keep-going -b linkcheck . _build/linkcheck
+    - uv run sphinx-build -W --keep-going -b linkcheck . _build/linkcheck
   allow_failure: true
 
 build:
   <<: *run_on_dockerhost
   stage: doc_test
   script:
-    - sphinx-build -W --keep-going -b html . _build/html
+    - uv run sphinx-build -W --keep-going -b html . _build/html
 
 # Informational, unlike the gating spellcheck in documentation and how-to, and
 # not yet meaningful: this conf.py sets neither spelling_word_list_filename nor
@@ -44,7 +64,7 @@ spellcheck:
   <<: *run_on_dockerhost
   stage: doc_test
   script:
-    - sphinx-build -W --keep-going -b spelling . _build/spelling
+    - uv run sphinx-build -W --keep-going -b spelling . _build/spelling
   allow_failure: true
 
 # Every branch gets its own parallel Pages deployment at:
@@ -93,7 +113,7 @@ build_staging:
     name: docs-staging/$CI_COMMIT_REF_SLUG
     url: $CI_PAGES_URL
   script:
-    - sphinx-build -b html . _build/html
+    - uv run sphinx-build -b html . _build/html
     # Pages publishes the "public" directory at the repository root
     - rm -rf public
     - mv _build/html public
@@ -105,14 +125,31 @@ build_staging:
 deploy:
   <<: *run_on_dockerhost
   stage: doc_deploy
+  resource_group: production-languagereference
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
       when: on_success
     - when: never
   script:
-    - sphinx-build -b html . _build/html
-    - python3 -msphinx.ext.intersphinx _build/html/objects.inv > _build/html/help_index_languagereference.txt
+    - uv run sphinx-build -b html . _build/html
+    - uv run python -m sphinx.ext.intersphinx _build/html/objects.inv > _build/html/help_index_languagereference.txt
     - cp -r _build/html language-reference
     - az storage copy -s 'language-reference' --recursive --destination-container '$web' -- --overwrite=true --as-subdir=true
     - bash load_ssh_key_for_deploy.sh
     - rsync -rt --delete-excluded _build/html/ support@data.aimms.com:/home/aimms/www/documentation.aimms.com/language-reference
+
+# After this manual is published, rebuild documentation.aimms.com: its sidebar shows this
+# manual's main sections and its home lists the newest pages of all manuals, both read
+# from this site's aimms-menu.json / aimms-recent.json when documentation is built.
+# Not when the documentation pipeline started this one (it would start it back: a loop).
+update_documentation_site:
+  stage: doc_deploy
+  needs: [deploy]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline"
+      when: never
+    - if: $CI_COMMIT_BRANCH == "master"
+  trigger:
+    project: aimms/documentation
+    branch: master
+  allow_failure: true

@@ -92,12 +92,17 @@ master_doc = 'index'
 
 # This is also used if you do content translation via gettext catalogs.
 # Usually you set "language" from the command line for these cases.
-language = None
+language = 'en'
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path .
-exclude_patterns = [u'_build', 'Thumbs.db', '.DS_Store']
+# .venv: uv sync creates it in the repo (locally and in CI); Sphinx must not read it.
+exclude_patterns = [u'_build', 'Thumbs.db', '.DS_Store', '.venv', '.venv-*']
+
+# Sphinx 5+ no longer looks up a plain :doc:`page` in the intersphinx inventories
+# (default ['std:doc']). The articles rely on it, so keep the Sphinx 4 behaviour.
+intersphinx_disabled_reftypes = []
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = 'default'
@@ -128,6 +133,7 @@ else:
 html_theme_options = {
 
     'doc_title': 'Language Reference',
+    'home_search_suggestions': 'Set declaration, Parameter declaration, Constraint, Mathematical program, Units, Benders',
     'home_page_title': 'AIMMS Language Reference',
     'home_page_description': 'Find all AIMMS modeling language descriptions and constructs',
     'display_community_embeddable' : Display_3rd_Party_Extensions,
@@ -137,11 +143,8 @@ html_theme_options = {
     'generate_google_tag_manager' : Display_3rd_Party_Extensions,
     'display_algolia_search' : Display_3rd_Party_Extensions,
     'algolia_appid': 'O7P0H7XDLZ', 
-    'algolia_appkey': '35a1bbf38acce9c493b00a3f943ca99a', 
+    'algolia_appkey': 'acafdefd4d3b6319f20faf2c9052a24b', 
     'algolia_indexname': 'aimms',
-    'aimms_support_menu_id': 'documentation',
-    'generate_aimms_support_menu' : True,
-    'display_help_and_feedback' : True,
     'is_gitlab' : False,
     'is_github' : True,
     'repo_url' : "https://github.com/aimms/language-reference",
@@ -151,7 +154,7 @@ html_theme_options = {
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['_static']
+html_static_path = []   # the look comes from sphinx-aimms-theme
 html_context = {
     # 'css_files': ['_static/css.css'],
 }
@@ -214,7 +217,7 @@ latex_documents = [
      u'AIMMS', 'manual', True),
 ]
 
-latex_logo = "AIMMS_logo_BlackWhite-PRINT-900x508.jpg"
+# latex_logo: set by sphinx-aimms-theme (the aimms logo in the PDF)
 
 latex_show_pagerefs = False
 
@@ -249,3 +252,20 @@ add_function_parentheses = False
 numfig = True
 
 highlight_language = 'aimms'
+
+# Icons for the big sections: next to the page title and on the home page cards.
+# The names are the icons in sphinx-aimms-theme (sphinx_aimms_theme/icons).
+html_theme_options['section_icons'] = {
+    'preface/index':                            'preface',
+    'preliminaries/index':                      'start',
+    'non-procedural-language-components/index': 'braces',
+    'procedural-language-components/index':     'flow',
+    'sparse-execution/index':                   'sparse',
+    'optimization-modeling-components/index':   'target',
+    'data-communication-components/index':      'exchange',
+    'advanced-language-components/index':       'plus',
+    'appendices/index':                         'appendix',
+}
+
+# Part of documentation.aimms.com: its menu is this site's sidebar, with this manual open in it.
+html_theme_options['parent_site'] = 'https://documentation.aimms.com/'
