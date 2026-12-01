@@ -126,7 +126,7 @@ working knowledge of the system and its language. One tutorial is
 intended for beginning users, while the other is aimed at professional
 users of AIMMS.
 
-- `AIMMS Tutorial for beginners <https://how-to.aimms.com/Articles/505/index.html>`__
+- `AIMMS Tutorial for beginners <https://how-to.aimms.com/articles/505/index.html>`__
     
 - `AIMMS Tutorial for Professionals PDF <https://download.aimms.com/aimms/download/references/AIMMS_tutorial_professional.pdf>`_
 
