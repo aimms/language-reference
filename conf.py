@@ -30,4 +30,6 @@ globals().update(site_config(
     bibtex_bibfiles=[
         'appendices/bibbase.bib',
     ],
+    # the whole tree in every page made the site too big for GitLab Pages (rtd default before 1.5)
+    menu_collapsed=True,
 ))
